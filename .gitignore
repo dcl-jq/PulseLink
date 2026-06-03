@@ -1,0 +1,9 @@
+.DS_Store
+sdk/build/
+examples/pulselink_unitest/build/
+out/
+export/
+buildtools/
+buildtools/sigmastar/arm-sigmastar-linux-uclibcgnueabihf-9.1.0/
+examples/media/*.h264
+examples/media/*.pcm

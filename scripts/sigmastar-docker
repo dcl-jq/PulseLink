@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+IMAGE="${SIGMASTAR_DOCKER_IMAGE:-sigmastar-uclibc:20.04-amd64}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+TOOLCHAIN_DIR="${SIGMASTAR_TOOLCHAIN_DIR:-${ROOT_DIR}/buildtools/sigmastar/arm-sigmastar-linux-uclibcgnueabihf-9.1.0}"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  scripts/sigmastar-docker build-image
+  scripts/sigmastar-docker shell [project_dir]
+  scripts/sigmastar-docker make [project_dir] [make_args...]
+  scripts/sigmastar-docker verify [project_dir]
+
+Environment:
+  SIGMASTAR_TOOLCHAIN_DIR  Path to buildtools/sigmastar/arm-sigmastar-linux-uclibcgnueabihf-9.1.0
+  SIGMASTAR_DOCKER_IMAGE  Docker image name to build/use
+USAGE
+}
+
+require_toolchain() {
+  if [[ ! -x "${TOOLCHAIN_DIR}/bin/arm-sigmastar-linux-uclibcgnueabihf-gcc" ]]; then
+    echo "Missing SigmaStar GCC at: ${TOOLCHAIN_DIR}/bin/arm-sigmastar-linux-uclibcgnueabihf-gcc" >&2
+    echo "Set SIGMASTAR_TOOLCHAIN_DIR if the toolchain lives elsewhere." >&2
+    exit 1
+  fi
+}
+
+require_docker() {
+  if ! command -v docker >/dev/null 2>&1; then
+    echo "docker is required but was not found in PATH." >&2
+    exit 1
+  fi
+}
+
+project_dir_from_arg() {
+  local maybe_dir="${1:-}"
+  if [[ -n "${maybe_dir}" && -d "${maybe_dir}" ]]; then
+    cd "${maybe_dir}"
+    pwd
+    return
+  fi
+  pwd
+}
+
+container_env() {
+  cat <<'ENV'
+export PATH=/opt/sigmastar/bin:$PATH
+export CROSS_COMPILE=arm-sigmastar-linux-uclibcgnueabihf-
+export CC=${CROSS_COMPILE}gcc
+export CXX=${CROSS_COMPILE}g++
+export AR=${CROSS_COMPILE}ar
+export LD=${CROSS_COMPILE}ld
+export STRIP=${CROSS_COMPILE}strip
+export SYSROOT=/opt/sigmastar/arm-sigmastar-linux-uclibcgnueabihf/sysroot
+ENV
+}
+
+docker_run() {
+  local project_dir="$1"
+  shift
+  local tty_args=(-i)
+  if [[ -t 0 && -t 1 ]]; then
+    tty_args=(-it)
+  fi
+
+  docker run --rm "${tty_args[@]}" --platform linux/amd64 \
+    -v "${TOOLCHAIN_DIR}:/opt/sigmastar:ro" \
+    -v "${project_dir}:/work" \
+    -w /work \
+    "${IMAGE}" \
+    "$@"
+}
+
+cmd="${1:-}"
+case "${cmd}" in
+  build-image)
+    require_docker
+    docker build --platform linux/amd64 -f "${ROOT_DIR}/docker/Dockerfile.sigmastar" -t "${IMAGE}" "${ROOT_DIR}"
+    ;;
+
+  shell)
+    require_docker
+    require_toolchain
+    project_dir="$(project_dir_from_arg "${2:-}")"
+    docker_run "${project_dir}" bash -lc "$(container_env); exec bash"
+    ;;
+
+  make)
+    require_docker
+    require_toolchain
+    project_dir="$(project_dir_from_arg "${2:-}")"
+    shift || true
+    if [[ $# -gt 0 && -d "${1}" ]]; then
+      shift
+    fi
+    docker_run "${project_dir}" bash -lc "$(container_env); make CROSS_COMPILE=\${CROSS_COMPILE} \"\$@\"" bash "$@"
+    ;;
+
+  verify)
+    require_docker
+    require_toolchain
+    project_dir="$(project_dir_from_arg "${2:-}")"
+    docker_run "${project_dir}" bash -lc "$(container_env)"'
+set -euo pipefail
+arm-sigmastar-linux-uclibcgnueabihf-gcc -v
+cat >/tmp/sigmastar_hello.c <<EOF
+int main(void) { return 0; }
+EOF
+arm-sigmastar-linux-uclibcgnueabihf-gcc /tmp/sigmastar_hello.c -o /tmp/sigmastar_hello
+file /tmp/sigmastar_hello
+arm-sigmastar-linux-uclibcgnueabihf-readelf -h /tmp/sigmastar_hello | sed -n "1,24p"
+'
+    ;;
+
+  -h|--help|help|"")
+    usage
+    ;;
+
+  *)
+    echo "Unknown command: ${cmd}" >&2
+    usage >&2
+    exit 2
+    ;;
+esac

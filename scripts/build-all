@@ -1,0 +1,287 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  scripts/build-all [all|release|mac-arm64|sigmastar|android|android-arm|android-aarch64] [--clean] [--inspect] [--export]
+
+Commands:
+  all              Build mac-arm64, SigmaStar, Android arm, and Android aarch64.
+  release          Build business release targets: SigmaStar, Android arm, and Android aarch64.
+  mac-arm64        Build mac-arm64 dynamic library.
+  sigmastar        Build SigmaStar libpulselink.so.
+  android          Build Android arm and aarch64 libpulselink.so.
+  android-arm      Build Android arm libpulselink.so.
+  android-aarch64  Build Android aarch64 libpulselink.so.
+
+Options:
+  --clean          Remove sdk/build/ before compiling.
+  --inspect        Print binary architecture information after compiling.
+  --export         Export delivery packages after successful build.
+
+Outputs:
+  sdk/build/mac-arm64/libpulselink.dylib
+  sdk/build/sigmastar/libpulselink.so
+  sdk/build/android/arm/libpulselink.so
+  sdk/build/android/aarch64/libpulselink.so
+  examples/pulselink_unitest/build/mac-arm64/pulselink_mac_arm64_unitest
+  examples/pulselink_unitest/build/sigmastar/pulselink_sigmastar_unitest
+  examples/pulselink_unitest/build/android/arm/pulselink_android_arm_unitest
+  examples/pulselink_unitest/build/android/aarch64/pulselink_android_aarch64_unitest
+
+Environment:
+  SIGMASTAR_TOOLCHAIN_DIR  Override SigmaStar toolchain path.
+  ANDROID_NDK_DIR          Override Android NDK path.
+  ANDROID_API              Override Android API level.
+USAGE
+}
+
+log() {
+  printf '\n==> %s\n' "$*"
+}
+
+run_make() {
+  make -C "${ROOT_DIR}" "$@"
+}
+
+clean_export_root() {
+  rm -rf "${ROOT_DIR}/export"
+}
+
+build_mac_arm64() {
+  log "Build mac-arm64 libpulselink.dylib"
+  run_make mac-arm64-lib
+}
+
+build_mac_arm64_unitest() {
+  log "Build mac-arm64 pulselink_unitest"
+  run_make examples
+}
+
+build_sigmastar() {
+  log "Build SigmaStar libpulselink.so"
+  "${ROOT_DIR}/scripts/sigmastar-docker" make "${ROOT_DIR}" all
+}
+
+build_sigmastar_unitest() {
+  log "Build SigmaStar pulselink_unitest"
+  "${ROOT_DIR}/scripts/sigmastar-docker" make "${ROOT_DIR}" -C examples/pulselink_unitest \
+    PLATFORM=sigmastar \
+    SDK_ROOT=/work \
+    SDK_LIB_DIR=/work/sdk/build/sigmastar \
+    LDFLAGS=-L/work/sdk/build/sigmastar
+}
+
+build_android_arm() {
+  log "Build Android arm libpulselink.so"
+  "${ROOT_DIR}/scripts/android-ndk" arm all
+}
+
+build_android_arm_unitest() {
+  log "Build Android arm pulselink_unitest"
+  "${ROOT_DIR}/scripts/android-ndk" arm -C examples/pulselink_unitest \
+    PLATFORM=android/arm \
+    SDK_ROOT=../.. \
+    SDK_LIB_DIR=../../sdk/build/android/arm \
+    LDFLAGS=-L../../sdk/build/android/arm \
+    LDLIBS=-lpulselink
+}
+
+build_android_aarch64() {
+  log "Build Android aarch64 libpulselink.so"
+  "${ROOT_DIR}/scripts/android-ndk" aarch64 all
+}
+
+build_android_aarch64_unitest() {
+  log "Build Android aarch64 pulselink_unitest"
+  "${ROOT_DIR}/scripts/android-ndk" aarch64 -C examples/pulselink_unitest \
+    PLATFORM=android/aarch64 \
+    SDK_ROOT=../.. \
+    SDK_LIB_DIR=../../sdk/build/android/aarch64 \
+    LDFLAGS=-L../../sdk/build/android/aarch64 \
+    LDLIBS=-lpulselink
+}
+
+inspect_file() {
+  local file_path="$1"
+  if [[ ! -f "${file_path}" ]]; then
+    echo "Missing build output: ${file_path}" >&2
+    return 1
+  fi
+  file "${file_path}"
+}
+
+inspect_outputs() {
+  local cmd="$1"
+  log "Inspect build outputs"
+  case "${cmd}" in
+    all)
+      inspect_file "${ROOT_DIR}/sdk/build/mac-arm64/libpulselink.dylib"
+      inspect_file "${ROOT_DIR}/sdk/build/sigmastar/libpulselink.so"
+      inspect_file "${ROOT_DIR}/sdk/build/android/arm/libpulselink.so"
+      inspect_file "${ROOT_DIR}/sdk/build/android/aarch64/libpulselink.so"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/mac-arm64/pulselink_mac_arm64_unitest"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/sigmastar/pulselink_sigmastar_unitest"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/android/arm/pulselink_android_arm_unitest"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/android/aarch64/pulselink_android_aarch64_unitest"
+      ;;
+    release)
+      inspect_file "${ROOT_DIR}/sdk/build/sigmastar/libpulselink.so"
+      inspect_file "${ROOT_DIR}/sdk/build/android/arm/libpulselink.so"
+      inspect_file "${ROOT_DIR}/sdk/build/android/aarch64/libpulselink.so"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/sigmastar/pulselink_sigmastar_unitest"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/android/arm/pulselink_android_arm_unitest"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/android/aarch64/pulselink_android_aarch64_unitest"
+      ;;
+    mac-arm64)
+      inspect_file "${ROOT_DIR}/sdk/build/mac-arm64/libpulselink.dylib"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/mac-arm64/pulselink_mac_arm64_unitest"
+      ;;
+    sigmastar)
+      inspect_file "${ROOT_DIR}/sdk/build/sigmastar/libpulselink.so"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/sigmastar/pulselink_sigmastar_unitest"
+      ;;
+    android)
+      inspect_file "${ROOT_DIR}/sdk/build/android/arm/libpulselink.so"
+      inspect_file "${ROOT_DIR}/sdk/build/android/aarch64/libpulselink.so"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/android/arm/pulselink_android_arm_unitest"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/android/aarch64/pulselink_android_aarch64_unitest"
+      ;;
+    android-arm)
+      inspect_file "${ROOT_DIR}/sdk/build/android/arm/libpulselink.so"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/android/arm/pulselink_android_arm_unitest"
+      ;;
+    android-aarch64)
+      inspect_file "${ROOT_DIR}/sdk/build/android/aarch64/libpulselink.so"
+      inspect_file "${ROOT_DIR}/examples/pulselink_unitest/build/android/aarch64/pulselink_android_aarch64_unitest"
+      ;;
+  esac
+}
+
+export_outputs() {
+  local cmd="$1"
+  log "Export delivery packages"
+  case "${cmd}" in
+    all)
+      run_make export-all
+      ;;
+    release)
+      clean_export_root
+      run_make export-doc export-sigmastar export-android-arm export-android-aarch64
+      ;;
+    mac-arm64)
+      run_make export-mac-arm64
+      ;;
+    sigmastar)
+      run_make export-sigmastar
+      ;;
+    android)
+      run_make export-android-arm export-android-aarch64
+      ;;
+    android-arm)
+      run_make export-android-arm
+      ;;
+    android-aarch64)
+      run_make export-android-aarch64
+      ;;
+  esac
+}
+
+cmd="all"
+clean=0
+inspect=0
+export_package=0
+cmd_set=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    all|release|mac-arm64|sigmastar|android|android-arm|android-aarch64)
+      if [[ "${cmd_set}" -eq 1 ]]; then
+        echo "Only one command can be specified." >&2
+        usage >&2
+        exit 2
+      fi
+      cmd="$1"
+      cmd_set=1
+      ;;
+    --clean)
+      clean=1
+      ;;
+    --inspect)
+      inspect=1
+      ;;
+    --export)
+      export_package=1
+      ;;
+    -h|--help|help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Unknown argument: $1" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+  shift
+done
+
+if [[ "${clean}" -eq 1 ]]; then
+  log "Clean build outputs"
+  run_make clean
+fi
+
+case "${cmd}" in
+  all)
+    build_mac_arm64
+    build_mac_arm64_unitest
+    build_sigmastar
+    build_sigmastar_unitest
+    build_android_arm
+    build_android_arm_unitest
+    build_android_aarch64
+    build_android_aarch64_unitest
+    ;;
+  release)
+    build_sigmastar
+    build_sigmastar_unitest
+    build_android_arm
+    build_android_arm_unitest
+    build_android_aarch64
+    build_android_aarch64_unitest
+    ;;
+  mac-arm64)
+    build_mac_arm64
+    build_mac_arm64_unitest
+    ;;
+  sigmastar)
+    build_sigmastar
+    build_sigmastar_unitest
+    ;;
+  android)
+    build_android_arm
+    build_android_arm_unitest
+    build_android_aarch64
+    build_android_aarch64_unitest
+    ;;
+  android-arm)
+    build_android_arm
+    build_android_arm_unitest
+    ;;
+  android-aarch64)
+    build_android_aarch64
+    build_android_aarch64_unitest
+    ;;
+esac
+
+if [[ "${inspect}" -eq 1 ]]; then
+  inspect_outputs "${cmd}"
+fi
+
+if [[ "${export_package}" -eq 1 ]]; then
+  export_outputs "${cmd}"
+fi

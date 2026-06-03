@@ -1,0 +1,266 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+VERSION_FILE="${ROOT_DIR}/VERSION"
+
+validate_version() {
+  local version="$1"
+  if [[ ! "${version}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+    echo "Invalid SDK version: ${version}" >&2
+    echo "Expected MAJOR.MINOR.PATCH, for example 1.0.1" >&2
+    exit 1
+  fi
+}
+
+SDK_VERSION="$(cat "${VERSION_FILE}")"
+validate_version "${SDK_VERSION}"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  scripts/build-export [all|release|release-simple|mac-arm64|sigmastar|android|android-arm|android-aarch64|export-only]
+  scripts/build-export release <version>
+  scripts/build-export release-simple <version>
+
+Commands:
+  all              Build mac-arm64, SigmaStar, Android arm, Android aarch64, then export all packages.
+  release          Build and export full business release packages: SigmaStar and Android. mac-arm64 is excluded.
+  release <version>  Update VERSION, build release packages, then commit the VERSION change.
+  release-simple   Build and export Simple API release packages: mac-arm64, SigmaStar, and Android.
+  release-simple <version>  Update VERSION, build Simple API release packages, then commit the VERSION change.
+  mac-arm64        Build mac-arm64 dynamic library, then export mac-arm64 package.
+  sigmastar        Build SigmaStar libpulselink.so, then export SigmaStar package.
+  android          Build Android arm and aarch64 libpulselink.so, then export both Android packages.
+  android-arm      Build Android arm libpulselink.so, then export Android arm package.
+  android-aarch64  Build Android aarch64 libpulselink.so, then export Android aarch64 package.
+  export-only      Export all existing build outputs without rebuilding.
+
+Release output:
+  export/<version>/doc/
+  export/<version>/sigmastar/
+  export/<version>/android/arm/
+  export/<version>/android/aarch64/
+
+Simple release output:
+  export/<version>_simple/doc/
+  export/<version>_simple/mac-arm64/
+  export/<version>_simple/sigmastar/
+  export/<version>_simple/android/arm/
+  export/<version>_simple/android/aarch64/
+
+All-platform output:
+  export/<version>/doc/
+  export/<version>/mac-arm64/
+  export/<version>/sigmastar/
+  export/<version>/android/arm/
+  export/<version>/android/aarch64/
+USAGE
+}
+
+archive_path() {
+  local name="$1"
+  local dir="${ROOT_DIR}/export"
+  mkdir -p "${dir}"
+  printf "%s/pulselink-%s-%s.zip" "${dir}" "${SDK_VERSION}" "${name}"
+}
+
+zip_dir() {
+  local name="$1"
+  local rel="$2"
+  local version_rel="${SDK_VERSION}/${rel}"
+  local dir="${ROOT_DIR}/export/${version_rel}"
+  local archive
+  archive="$(archive_path "${name}")"
+  if [[ ! -d "${dir}" ]]; then
+    echo "Missing export directory: ${dir}" >&2
+    return 1
+  fi
+  rm -f "${archive}"
+  (cd "${ROOT_DIR}/export" && zip -qr "${archive}" "${version_rel}")
+  printf "Created %s\n" "${archive}"
+}
+
+zip_release() {
+  local archive
+  archive="$(archive_path "release")"
+  rm -f "${archive}"
+  (cd "${ROOT_DIR}" && zip -qr "${archive}" "export/${SDK_VERSION}/doc" "export/${SDK_VERSION}/sigmastar" "export/${SDK_VERSION}/android")
+  printf "Created %s\n" "${archive}"
+}
+
+export_full_release() {
+  rm -rf "${ROOT_DIR}/export/${SDK_VERSION}"
+  make -C "${ROOT_DIR}" export-doc export-sigmastar export-android-arm export-android-aarch64
+}
+
+export_simple_release() {
+  rm -rf "${ROOT_DIR}/export/${SDK_VERSION}_simple"
+  make -C "${ROOT_DIR}" export-simple-release
+}
+
+build_simple_mac_arm64_examples() {
+  local simple_root="${ROOT_DIR}/export/${SDK_VERSION}_simple/mac-arm64"
+  make -C "${simple_root}/examples/pulselink_simple_unittest" \
+    SDK_ROOT=../.. \
+    PLATFORM=mac-arm64 \
+    BUILD_DIR=../../lib
+  make -C "${simple_root}/examples/pulselink_simple_demo" \
+    SDK_ROOT=../.. \
+    PLATFORM=mac-arm64 \
+    BUILD_DIR=../../lib
+}
+
+build_simple_sigmastar_examples() {
+  local example_root="export/${SDK_VERSION}_simple/sigmastar/examples"
+  "${ROOT_DIR}/scripts/sigmastar-docker" make "${ROOT_DIR}" \
+    -C "${example_root}/pulselink_simple_unittest" \
+    SDK_ROOT=../.. \
+    PLATFORM=sigmastar \
+    BUILD_DIR=../../lib \
+    SDK_LIB_DIR=../../lib \
+    LDFLAGS=-L../../lib
+  "${ROOT_DIR}/scripts/sigmastar-docker" make "${ROOT_DIR}" \
+    -C "${example_root}/pulselink_simple_demo" \
+    SDK_ROOT=../.. \
+    PLATFORM=sigmastar \
+    BUILD_DIR=../../lib \
+    SDK_LIB_DIR=../../lib \
+    LDFLAGS=-L../../lib
+}
+
+build_simple_android_examples() {
+  local arch="$1"
+  local platform="$2"
+  local example_root="export/${SDK_VERSION}_simple/${platform}/examples"
+  "${ROOT_DIR}/scripts/android-ndk" "${arch}" \
+    -C "${example_root}/pulselink_simple_unittest" \
+    SDK_ROOT=../.. \
+    PLATFORM="${platform}" \
+    BUILD_DIR=../../lib \
+    SDK_LIB_DIR=../../lib \
+    LDFLAGS=-L../../lib \
+    LDLIBS=-lpulselink
+  "${ROOT_DIR}/scripts/android-ndk" "${arch}" \
+    -C "${example_root}/pulselink_simple_demo" \
+    SDK_ROOT=../.. \
+    PLATFORM="${platform}" \
+    BUILD_DIR=../../lib \
+    SDK_LIB_DIR=../../lib \
+    LDFLAGS=-L../../lib \
+    LDLIBS=-lpulselink
+}
+
+build_simple_release_examples() {
+  build_simple_mac_arm64_examples
+  build_simple_sigmastar_examples
+  build_simple_android_examples arm android/arm
+  build_simple_android_examples aarch64 android/aarch64
+}
+
+zip_simple_release() {
+  local archive
+  archive="$(archive_path "release-simple")"
+  rm -f "${archive}"
+  (cd "${ROOT_DIR}" && zip -qr "${archive}" "export/${SDK_VERSION}_simple")
+  printf "Created %s\n" "${archive}"
+}
+
+set_release_version() {
+  local version="$1"
+  validate_version "${version}"
+  printf "%s\n" "${version}" > "${VERSION_FILE}"
+  SDK_VERSION="${version}"
+}
+
+commit_release_version() {
+  local version="$1"
+  git -C "${ROOT_DIR}" add VERSION
+  if git -C "${ROOT_DIR}" diff --cached --quiet -- VERSION; then
+    printf "VERSION already committed at %s\n" "${version}"
+    return 0
+  fi
+  git -C "${ROOT_DIR}" commit -m "Bump PulseLink version to ${version}"
+}
+
+cmd="${1:-all}"
+case "${cmd}" in
+  all)
+    shift || true
+    "${SCRIPT_DIR}/build-all" all --export "$@"
+    zip_dir "mac-arm64" "mac-arm64"
+    zip_release
+    ;;
+  release)
+    shift || true
+    release_version=""
+    if [[ $# -gt 0 && "$1" != --* ]]; then
+      release_version="$1"
+      shift
+      set_release_version "${release_version}"
+    fi
+    "${SCRIPT_DIR}/build-all" release "$@"
+    export_full_release
+    zip_release
+    if [[ -n "${release_version}" ]]; then
+      commit_release_version "${release_version}"
+    fi
+    ;;
+  release-simple)
+    shift || true
+    release_version=""
+    if [[ $# -gt 0 && "$1" != --* ]]; then
+      release_version="$1"
+      shift
+      set_release_version "${release_version}"
+    fi
+    "${SCRIPT_DIR}/build-all" all "$@"
+    export_simple_release
+    build_simple_release_examples
+    zip_simple_release
+    if [[ -n "${release_version}" ]]; then
+      commit_release_version "${release_version}"
+    fi
+    ;;
+  mac-arm64)
+    shift || true
+    "${SCRIPT_DIR}/build-all" mac-arm64 --export "$@"
+    zip_dir "mac-arm64" "mac-arm64"
+    ;;
+  sigmastar)
+    shift || true
+    "${SCRIPT_DIR}/build-all" sigmastar --export "$@"
+    zip_dir "sigmastar" "sigmastar"
+    ;;
+  android)
+    shift || true
+    "${SCRIPT_DIR}/build-all" android --export "$@"
+    zip_dir "android-arm" "android/arm"
+    zip_dir "android-aarch64" "android/aarch64"
+    ;;
+  android-arm)
+    shift || true
+    "${SCRIPT_DIR}/build-all" android-arm --export "$@"
+    zip_dir "android-arm" "android/arm"
+    ;;
+  android-aarch64)
+    shift || true
+    "${SCRIPT_DIR}/build-all" android-aarch64 --export "$@"
+    zip_dir "android-aarch64" "android/aarch64"
+    ;;
+  export-only)
+    shift || true
+    make -C "${ROOT_DIR}" export-all "$@"
+    zip_dir "mac-arm64" "mac-arm64"
+    zip_release
+    ;;
+  -h|--help|help)
+    usage
+    ;;
+  *)
+    echo "Unknown command: ${cmd}" >&2
+    usage >&2
+    exit 2
+    ;;
+esac

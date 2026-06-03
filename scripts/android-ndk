@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
+
+ANDROID_NDK_VERSION_REQUIRED="${ANDROID_NDK_VERSION_REQUIRED:-28.1.13356709}"
+ANDROID_NDK_DIR="${ANDROID_NDK_DIR:-/Users/duchengli/Library/Android/sdk/ndk/${ANDROID_NDK_VERSION_REQUIRED}}"
+ANDROID_API="${ANDROID_API:-21}"
+
+usage() {
+  cat <<'USAGE'
+Usage:
+  scripts/android-ndk arm [make_args...]
+  scripts/android-ndk aarch64 [make_args...]
+  scripts/android-ndk all [make_args...]
+  scripts/android-ndk help
+
+Environment:
+  ANDROID_NDK_VERSION_REQUIRED Required Android NDK version, default 28.1.13356709
+  ANDROID_NDK_DIR              Android NDK directory
+  ANDROID_API                  Android API level, default 21
+USAGE
+}
+
+fail() {
+  echo "scripts/android-ndk: $*" >&2
+  exit 2
+}
+
+require_ndk() {
+  local source_properties="${ANDROID_NDK_DIR}/source.properties"
+  if [[ ! -f "${source_properties}" ]]; then
+    fail "missing NDK source.properties at ${source_properties}; set ANDROID_NDK_DIR to Android NDK ${ANDROID_NDK_VERSION_REQUIRED}"
+  fi
+
+  local pkg_revision
+  pkg_revision="$(sed -n 's/^Pkg\.Revision[[:space:]]*=[[:space:]]*//p' "${source_properties}" | head -n 1)"
+  if [[ "${pkg_revision}" != "${ANDROID_NDK_VERSION_REQUIRED}" ]]; then
+    fail "wrong Android NDK version at ${ANDROID_NDK_DIR}: found '${pkg_revision:-unknown}', required '${ANDROID_NDK_VERSION_REQUIRED}'"
+  fi
+}
+
+host_tag() {
+  local kernel
+  local machine
+  kernel="$(uname -s)"
+  machine="$(uname -m)"
+
+  case "${kernel}:${machine}" in
+    Darwin:arm64|Darwin:x86_64)
+      echo "darwin-x86_64"
+      ;;
+    Linux:x86_64)
+      echo "linux-x86_64"
+      ;;
+    *)
+      fail "unsupported NDK host ${kernel}/${machine}; supported hosts are Darwin arm64/x86_64 and Linux x86_64"
+      ;;
+  esac
+}
+
+require_tool() {
+  local tool="$1"
+  local label="$2"
+  if [[ ! -x "${tool}" ]]; then
+    fail "missing ${label} at ${tool}"
+  fi
+}
+
+make_android() {
+  local arch="$1"
+  shift
+
+  local tag
+  local toolchain_bin
+  local cc
+  local platform
+  local readelf
+  tag="$(host_tag)"
+  toolchain_bin="${ANDROID_NDK_DIR}/toolchains/llvm/prebuilt/${tag}/bin"
+  readelf="${toolchain_bin}/llvm-readelf"
+
+  case "${arch}" in
+    arm)
+      cc="${toolchain_bin}/armv7a-linux-androideabi${ANDROID_API}-clang"
+      platform="android/arm"
+      ;;
+    aarch64)
+      cc="${toolchain_bin}/aarch64-linux-android${ANDROID_API}-clang"
+      platform="android/aarch64"
+      ;;
+    *)
+      fail "unknown Android architecture '${arch}'"
+      ;;
+  esac
+
+  require_tool "${cc}" "${arch} compiler"
+  require_tool "${readelf}" "llvm-readelf"
+
+  make -C "${ROOT_DIR}" PLATFORM="${platform}" CC="${cc}" READELF="${readelf}" LDLIBS= "$@"
+}
+
+cmd="${1:-help}"
+case "${cmd}" in
+  arm)
+    require_ndk
+    shift
+    make_android arm "$@"
+    ;;
+  aarch64)
+    require_ndk
+    shift
+    make_android aarch64 "$@"
+    ;;
+  all)
+    require_ndk
+    shift
+    make_android arm "$@"
+    make_android aarch64 "$@"
+    ;;
+  help|--help|-h)
+    usage
+    ;;
+  *)
+    echo "scripts/android-ndk: unknown command '${cmd}'" >&2
+    usage >&2
+    exit 2
+    ;;
+esac

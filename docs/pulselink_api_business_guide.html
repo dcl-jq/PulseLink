@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PulseLink SDK API 与业务接入说明</title>
+  <style>
+    :root {
+      --bg: #f5f7fa;
+      --panel: #ffffff;
+      --text: #172033;
+      --muted: #667085;
+      --line: #d8dee8;
+      --soft: #eef6f4;
+      --accent: #0f766e;
+      --accent-dark: #115e59;
+      --code-bg: #111827;
+      --code-text: #e5edf7;
+      --warn-bg: #fff7e6;
+      --warn-line: #b7791f;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.62;
+    }
+
+    header {
+      background: #172033;
+      color: #fff;
+      border-bottom: 4px solid var(--accent);
+    }
+
+    .hero {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 40px 28px 34px;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #99f6e4;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    h1 {
+      margin: 0 0 12px;
+      font-size: 34px;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .hero p {
+      max-width: 900px;
+      margin: 0;
+      color: #d8e0eb;
+      font-size: 16px;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      gap: 24px;
+      padding: 26px 28px 42px;
+    }
+
+    nav {
+      position: sticky;
+      top: 18px;
+      align-self: start;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+    }
+
+    nav strong {
+      display: block;
+      margin: 2px 8px 8px;
+      font-size: 14px;
+    }
+
+    nav a {
+      display: block;
+      padding: 7px 8px;
+      border-radius: 6px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 14px;
+    }
+
+    nav a:hover {
+      color: var(--accent-dark);
+      background: var(--soft);
+    }
+
+    nav a.sub {
+      margin-left: 12px;
+      padding: 5px 8px;
+      font-size: 13px;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+
+    h2 {
+      margin: 0 0 14px;
+      font-size: 24px;
+      line-height: 1.26;
+      letter-spacing: 0;
+    }
+
+    h3 {
+      margin: 22px 0 10px;
+      font-size: 18px;
+      line-height: 1.3;
+      letter-spacing: 0;
+    }
+
+    p {
+      margin: 0 0 12px;
+    }
+
+    ul,
+    ol {
+      margin: 8px 0 14px 22px;
+      padding: 0;
+    }
+
+    li {
+      margin: 4px 0;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.94em;
+      background: #eef2f7;
+      padding: 0.12em 0.35em;
+      border-radius: 4px;
+    }
+
+    pre {
+      margin: 12px 0 16px;
+      overflow-x: auto;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 16px;
+      border-radius: 8px;
+      line-height: 1.48;
+      font-size: 13px;
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border-radius: 0;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-size: 14px;
+    }
+
+    th,
+    td {
+      border: 1px solid var(--line);
+      padding: 9px 10px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f0f4f8;
+      font-weight: 700;
+    }
+
+    .callout {
+      margin: 12px 0;
+      padding: 12px 14px;
+      border-left: 4px solid var(--accent);
+      background: var(--soft);
+      border-radius: 6px;
+    }
+
+    .warn {
+      margin: 12px 0;
+      padding: 12px 14px;
+      border-left: 4px solid var(--warn-line);
+      background: var(--warn-bg);
+      border-radius: 6px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .tile {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      background: #fbfcfe;
+    }
+
+    .tile h3 {
+      margin-top: 0;
+      font-size: 16px;
+    }
+
+    .flow {
+      white-space: pre;
+      overflow-x: auto;
+      background: #f0f4f8;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        display: block;
+        padding: 18px;
+      }
+
+      nav {
+        position: static;
+        margin-bottom: 18px;
+      }
+
+      .hero {
+        padding: 30px 18px 26px;
+      }
+
+      h1 {
+        font-size: 28px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="hero">
+      <p class="eyebrow">Business Integration Guide</p>
+      <h1>PulseLink SDK 业务接入说明</h1>
+      <p>本文面向 SDK 业务使用方，说明交付产物、初步验证、公开 API 和快速接入流程。业务方只需要依赖交付包内的头文件、动态库、HTML 文档和轻量验证 demo。</p>
+    </div>
+  </header>
+
+  <main>
+    <nav aria-label="目录">
+      <strong>目录</strong>
+      <a href="#delivery">1. 交付产物</a>
+      <a class="sub" href="#delivery-list">1.1 产物列表</a>
+      <a class="sub" href="#delivery-verify">1.2 验证方式</a>
+      <a href="#api">2. API 介绍</a>
+      <a class="sub" href="#api-simple">2.0 Simple API</a>
+      <a class="sub" href="#api-pl-client-init">2.1 pl_client_init</a>
+      <a class="sub" href="#api-pl-client-start">2.2 pl_client_start</a>
+      <a class="sub" href="#api-pl-client-stop">2.3 pl_client_stop</a>
+      <a class="sub" href="#api-pl-client-deinit">2.4 pl_client_deinit</a>
+      <a class="sub" href="#api-pl-session-create">2.5 pl_session_create</a>
+      <a class="sub" href="#api-pl-session-accept">2.6 pl_session_accept</a>
+      <a class="sub" href="#api-pl-session-reject">2.7 pl_session_reject</a>
+      <a class="sub" href="#api-pl-session-get-state">2.8 pl_session_get_state</a>
+      <a class="sub" href="#api-pl-session-send-video">2.9 pl_session_send_video</a>
+      <a class="sub" href="#api-pl-session-send-audio">2.10 pl_session_send_audio</a>
+      <a class="sub" href="#api-pl-session-get-stats">2.11 pl_session_get_stats</a>
+      <a class="sub" href="#api-pl-session-close">2.12 pl_session_close</a>
+      <a class="sub" href="#api-pl-session-release">2.13 pl_session_release</a>
+      <a class="sub" href="#api-callbacks">2.14 回调和状态</a>
+      <a href="#quick-start">3. 快速接入</a>
+      <a class="sub" href="#quick-connect-flow">3.1 连接流程</a>
+      <a class="sub" href="#quick-transfer-flow">3.2 传输流程</a>
+      <a class="sub" href="#quick-template">3.3 最小调用模板</a>
+      <a class="sub" href="#quick-checklist">3.4 接入检查清单</a>
+    </nav>
+
+    <div>
+      <section id="delivery">
+        <h2>1. 交付产物</h2>
+        <p>业务方拿到的是目标平台对应的 SDK 交付包。接入前请确认目录与目标平台匹配：SigmaStar 使用 <code>sigmastar/</code>，Android 32 位 ARM 使用 <code>android/arm/</code>，Android 64 位 ARM 使用 <code>android/aarch64/</code>。本机验证包使用 <code>mac-arm64/</code>。</p>
+
+        <h3 id="delivery-list">1.1 产物列表</h3>
+        <pre><code class="language-text">pl_sdk/
+  doc/
+    pulselink_api_business_guide.html
+
+  sigmastar/
+    include/pulselink/pulselink.h
+    lib/libpulselink.so
+    examples/pulselink_unitest/
+      pulselink_unitest.c
+      Makefile
+      README.md
+      sample.h264
+
+  android/
+    arm/
+      include/pulselink/pulselink.h
+      lib/libpulselink.so
+      examples/pulselink_unitest/
+        pulselink_unitest.c
+        Makefile
+        README.md
+        sample.h264
+
+    aarch64/
+      include/pulselink/pulselink.h
+      lib/libpulselink.so
+      examples/pulselink_unitest/
+        pulselink_unitest.c
+        Makefile
+        README.md
+        sample.h264
+
+  mac-arm64/
+    include/pulselink/pulselink.h
+    lib/libpulselink.dylib
+    examples/pulselink_unitest/
+      pulselink_unitest.c
+      Makefile
+      README.md
+      sample.h264</code></pre>
+
+        <table>
+          <thead>
+            <tr>
+              <th>交付物</th>
+              <th>用途</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>include/pulselink/pulselink.h</code> / <code>include/pulselink/pulselink_simple.h</code></td>
+              <td>业务编译接入代码时使用的 public header。标准 H264 + PCM S16LE 场景优先使用 Simple API header。</td>
+            </tr>
+            <tr>
+              <td><code>lib/libpulselink.so</code> / <code>lib/libpulselink.dylib</code></td>
+              <td>业务运行时链接和加载的 SDK 动态库。</td>
+            </tr>
+            <tr>
+              <td><code>doc/pulselink_api_business_guide.html</code></td>
+              <td>API 说明和业务调用接入指南。该文档在交付包根目录只提供一份。</td>
+            </tr>
+            <tr>
+              <td><code>examples/pulselink_unitest/</code></td>
+              <td>业务接入前验证头文件、动态库和最小调用链路。</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3 id="delivery-verify">1.2 验证方式</h3>
+        <p>业务接入自己的采集、编码、解码和产品逻辑之前，建议先运行随包提供的轻量 demo。</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>demo 文件</th>
+              <th>说明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>pulselink_unitest.c</code></td>
+              <td>轻量级 SDK 调用示例，只使用 public header 和动态库。</td>
+            </tr>
+            <tr>
+              <td><code>Makefile</code></td>
+              <td>demo 编译脚本，可通过 <code>SDK_ROOT</code> 和 <code>SDK_LIB_DIR</code> 适配平台路径。</td>
+            </tr>
+            <tr>
+              <td><code>sample.h264</code></td>
+              <td>Annex-B H264 示例码流，使用 <code>00 00 01</code> 或 <code>00 00 00 01</code> 分隔 NALU。</td>
+            </tr>
+          </tbody>
+        </table>
+
+<pre><code class="language-bash">cd examples/pulselink_unitest
+make
+./build/mac-arm64/pulselink_mac_arm64_unitest sample.h264</code></pre>
+
+        <p>如果业务方调整了 SDK 目录或动态库目录：</p>
+        <pre><code class="language-bash">make SDK_ROOT=/path/to/pl_sdk SDK_LIB_DIR=/path/to/pl_sdk/lib</code></pre>
+
+        <p>验证通过时，demo 应能完成 client/session 创建、connect/accept/READY、读取 H264 码流、发送 NALU，并在控制台打印发送帧数、接收帧数和统计信息。</p>
+        <div class="callout">这个 demo 不包含业务采集、编码、解码或渲染，只用于验证 SDK 最小调用链路和动态库集成方式。</div>
+      </section>
+
+      <section id="api">
+        <h2>2. API 介绍</h2>
+        <p>SDK 分为 Simple API 和 Core API。Simple API 固定 H264 + PCM S16LE + UDP，server 侧自动 accept，适合标准业务接入；Core API 保留完整配置能力，适合高级控制。</p>
+
+        <h3 id="api-simple">2.0 Simple API</h3>
+        <p>Android AP 侧作为 server 监听 control port，SigmaStar 侧作为 client 主动连接 Android IP 和 port。server 同一时间维护一个 active connection；新连接进来时会关闭旧连接并自动接受新连接。</p>
+        <pre><code class="language-c">#include "pulselink/pulselink_simple.h"
+
+pl_simple_server_t *server = NULL;
+pl_simple_client_t *client = NULL;
+
+pl_simple_server_start(9000, &amp;callbacks, &amp;server);
+pl_simple_client_connect("192.168.4.1", 9000, &amp;callbacks, &amp;client);
+
+pl_simple_server_send_h264(server, data, size, pts_us, keyframe);
+pl_simple_server_send_pcm_s16le(server, data, size, pts_us);
+pl_simple_client_send_h264(client, data, size, pts_us, keyframe);
+pl_simple_client_send_pcm_s16le(client, data, size, pts_us);
+
+pl_simple_server_disconnect(server);
+pl_simple_client_disconnect(client);
+pl_simple_server_stop(server);</code></pre>
+        <p>Simple API 回调只保留 connected、frame、disconnected。音视频共用 <code>on_frame</code>，通过 <code>frame-&gt;type</code> 区分 <code>PL_SIMPLE_FRAME_H264</code> 和 <code>PL_SIMPLE_FRAME_PCM_S16LE</code>。Simple API 的 PCM 固定为 48000 Hz、单声道、S16LE。</p>
+
+        <h3 id="api-pl-client-init">2.1 pl_client_init</h3>
+        <pre><code class="language-c">typedef struct pl_transport_info {
+    pl_transport_protocol_t protocol;
+    const char *ip;
+    uint16_t port;
+} pl_transport_info_t;
+
+typedef struct pl_session_info {
+    const char *session_id;
+    const char *uid;
+    pl_transport_info_t transport;
+    pl_video_codec_t video_codec;
+    pl_audio_codec_t audio_codec;
+    uint32_t pcm_sample_rate;
+    uint8_t pcm_channels;
+} pl_session_info_t;</code></pre>
+        <p><code>pl_session_info_t</code> 是回调中交给业务的对端信息。被叫方在 <code>on_invite</code> 中拿到 caller 信息；主动方在 <code>on_remote_accept</code> 中拿到 callee 信息。</p>
+
+        <pre><code class="language-c">pl_result_t pl_client_init(const pl_client_config_t *config,
+                             pl_client_t **out);</code></pre>
+        <p>初始化本端 client 对象，但不会开始监听端口。</p>
+        <ul>
+          <li><code>config.listen_ip</code> 为本端 TCP control 监听地址，可填 <code>0.0.0.0</code> 或指定网卡 IP。</li>
+          <li><code>config.listen_port</code> 为本端稳定 TCP control port，应由业务提前配置或通过业务信令下发。</li>
+          <li><code>config.on_invite</code> 用于接收对端连接请求；回调会直接带上 caller 的 <code>session_id</code>、<code>uid</code>、transport 和 codec 信息。</li>
+          <li><code>config.user_data</code> 会透传给 client 回调。</li>
+        </ul>
+
+        <h3 id="api-pl-client-start">2.2 pl_client_start</h3>
+        <pre><code class="language-c">pl_result_t pl_client_start(pl_client_t *client);</code></pre>
+        <p>启动本端 TCP control 监听，开始接收对端连接请求。</p>
+        <ul>
+          <li>端口被占用、地址无效或 socket 创建失败时返回错误。</li>
+          <li>建议业务启动后保持 client 运行，保证本端可被对端呼叫或重连。</li>
+        </ul>
+
+        <h3 id="api-pl-client-stop">2.3 pl_client_stop</h3>
+        <pre><code class="language-c">pl_result_t pl_client_stop(pl_client_t *client);</code></pre>
+        <p>停止本端 TCP control 监听，不再接收新的连接请求。</p>
+        <ul>
+          <li>停止 client 不等于自动释放已创建的 session，业务仍应独立关闭 session。</li>
+          <li>重复 stop 或传入空指针会返回参数错误。</li>
+        </ul>
+
+        <h3 id="api-pl-client-deinit">2.4 pl_client_deinit</h3>
+        <pre><code class="language-c">void pl_client_deinit(pl_client_t *client);</code></pre>
+        <p>释放 client 对象。若 client 仍在运行，SDK 会先停止监听。</p>
+
+        <h3 id="api-pl-session-create">2.5 pl_session_create</h3>
+        <pre><code class="language-c">pl_result_t pl_session_create(pl_client_t *client,
+                                const pl_session_config_t *config,
+                                uint32_t timeout_ms,
+                                pl_session_t **out);</code></pre>
+        <p>主动连接对端 TCP control port，创建本次连接对应的 session，并通过 OFFER 带上本端身份和本端媒体传输信息。</p>
+        <ul>
+          <li><code>config.session_id</code> 是业务侧本次传输任务 ID。</li>
+          <li><code>config.uid</code> 是本端身份 ID。</li>
+          <li><code>config.remote_ip</code> 和 <code>config.remote_control_port</code> 指定对端 client。</li>
+          <li><code>config.local_transport.protocol</code> 指定媒体传输协议。当前媒体实现支持 <code>PL_TRANSPORT_PROTOCOL_UDP</code>；<code>PL_TRANSPORT_PROTOCOL_TCP</code> 为预留能力。</li>
+          <li><code>config.local_transport.ip</code> 和 <code>config.local_transport.port</code> 指定本端媒体地址；port 填 <code>0</code> 时由 SDK 自动分配。</li>
+          <li><code>video_codec</code> 当前实际支持 <code>PL_VIDEO_CODEC_H264</code>。</li>
+          <li><code>timeout_ms</code> 控制等待 JSON ANSWER 和后续媒体握手的超时时间。</li>
+          <li>对端 accept 时，主动方会收到 <code>on_remote_accept</code> 回调；调用成功本身只表示连接请求已发送，不代表媒体链路可用。</li>
+        </ul>
+
+        <h3 id="api-pl-session-accept">2.6 pl_session_accept</h3>
+        <pre><code class="language-c">pl_result_t pl_session_accept(pl_session_t *session,
+                                const pl_session_config_t *config);</code></pre>
+        <p>被叫方在 <code>on_invite</code> 回调中接受连接请求，并通过 ANSWER 回复本端身份和本端媒体传输信息。</p>
+        <ul>
+          <li>accept 侧应配置本端 <code>uid</code>、<code>local_transport</code>、codec、<code>on_frame</code>、<code>on_event</code> 和 <code>user_data</code>。</li>
+          <li><code>session_id</code> 通常沿用 <code>on_invite</code> 收到的 caller session id。</li>
+          <li>accept 成功后 SDK 继续完成媒体握手；业务仍需等待 READY。</li>
+          <li>如果业务需要用户确认，可以先保存 pending session，用户点击接受后再调用本接口。</li>
+        </ul>
+
+        <h3 id="api-pl-session-reject">2.7 pl_session_reject</h3>
+        <pre><code class="language-c">pl_result_t pl_session_reject(pl_session_t *session, int reason);</code></pre>
+        <p>被叫方拒绝连接请求。</p>
+        <ul>
+          <li><code>reason</code> 由业务定义，可用于上层日志或 UI。</li>
+          <li>reject 后业务应调用 <code>pl_session_release</code> 释放该 session。</li>
+        </ul>
+
+        <h3 id="api-pl-session-get-state">2.8 pl_session_get_state</h3>
+        <pre><code class="language-c">pl_session_state_t pl_session_get_state(pl_session_t *session);</code></pre>
+        <p>读取当前 session 状态，用于业务 UI、日志和状态机判断。</p>
+
+        <h3 id="api-pl-session-send-video">2.9 pl_session_send_video</h3>
+        <pre><code class="language-c">pl_result_t pl_session_send_video(pl_session_t *session,
+                                    const pl_video_frame_t *frame);</code></pre>
+        <p>发送一帧编码后的视频数据。对 H264 来说，一帧是 access unit，可能包含一个或多个 NALU。</p>
+        <ul>
+          <li>只能在 READY 后调用，READY 前会返回 <code>PL_ERROR_NOT_READY</code>。</li>
+          <li>H264 推荐输入 Annex-B access unit，可包含 SPS/PPS/SEI/AUD 和一个或多个 slice NALU。</li>
+          <li>简单单 slice 场景也兼容单个裸 NALU 输入；接收端 <code>on_frame</code> 会输出 Annex-B access unit。</li>
+          <li>IDR access unit 建议设置 <code>PL_FRAME_FLAG_KEYFRAME</code>。</li>
+          <li><code>PL_VIDEO_CODEC_H265</code> 当前只声明，发送会返回 <code>PL_ERROR_UNSUPPORTED</code>。</li>
+        </ul>
+
+        <h3 id="api-pl-session-send-audio">2.10 pl_session_send_audio</h3>
+        <pre><code class="language-c">pl_result_t pl_session_send_audio(pl_session_t *session,
+                                    const uint8_t *data,
+                                    size_t size,
+                                    uint32_t flags);</code></pre>
+        <p>发送一帧编码后或 PCM 格式的音频数据。</p>
+        <ul>
+          <li>支持 AAC、Opus、PCM S16LE 完整帧；不用音频时配置 <code>PL_AUDIO_CODEC_NONE</code>。</li>
+          <li>PCM S16LE 需要填写 <code>pcm_sample_rate</code> 和 <code>pcm_channels</code>。</li>
+        </ul>
+
+        <h3 id="api-pl-session-get-stats">2.11 pl_session_get_stats</h3>
+        <pre><code class="language-c">pl_result_t pl_session_get_stats(pl_session_t *session,
+                                   pl_stats_t *out);</code></pre>
+        <p>读取 session 统计信息，包括发送包数、接收包数、发送帧数、接收帧数、字节数、丢包和丢帧统计。</p>
+
+        <h3 id="api-pl-session-close">2.12 pl_session_close</h3>
+        <pre><code class="language-c">pl_result_t pl_session_close(pl_session_t *session);</code></pre>
+        <p>关闭一次连接过程。SDK 会优先通过 TCP control signaling 向对端发送 close 消息，再关闭本端资源。关闭后不要复用该 session，重连应创建新 session。</p>
+        <ul>
+          <li>本端主动调用后，对端会收到 <code>on_remote_close</code>。</li>
+          <li>如果 TCP control 异常断开且没有收到 close 消息，对端会收到 <code>on_signaling_disconnect</code>。</li>
+        </ul>
+
+        <h3 id="api-pl-session-release">2.13 pl_session_release</h3>
+        <pre><code class="language-c">void pl_session_release(pl_session_t *session);</code></pre>
+        <p>释放 session 对象。推荐顺序是先停止业务发送，再 <code>pl_session_close</code>，最后 <code>pl_session_release</code>。</p>
+
+        <h3 id="api-callbacks">2.14 回调和状态</h3>
+        <pre><code class="language-c">typedef void (*pl_client_on_invite_t)(void *user_data,
+                                        pl_session_t *session,
+                                        const pl_session_info_t *remote_info);
+typedef void (*pl_session_on_remote_accept_t)(void *user_data,
+                                               pl_session_t *session,
+                                               const pl_session_info_t *remote_info);
+typedef void (*pl_session_on_remote_reject_t)(void *user_data,
+                                              pl_session_t *session,
+                                              int reason,
+                                              const pl_session_info_t *remote_info);
+typedef void (*pl_session_on_invite_timeout_t)(void *user_data,
+                                                pl_session_t *session);
+typedef void (*pl_session_on_remote_close_t)(void *user_data,
+                                              pl_session_t *session,
+                                              int reason,
+                                              const pl_session_info_t *remote_info);
+typedef void (*pl_session_on_signaling_disconnect_t)(void *user_data,
+                                                      pl_session_t *session,
+                                                      pl_result_t result,
+                                                      int code);
+typedef void (*pl_transfer_event_callback_t)(void *user_data,
+                                              pl_session_t *session,
+                                              pl_transfer_event_type_t type,
+                                              pl_result_t result,
+                                              int code);
+typedef void (*pl_frame_callback_t)(void *user_data,
+                                     pl_session_t *session,
+                                     const pl_frame_t *frame);
+typedef void (*pl_event_callback_t)(void *user_data,
+                                     pl_event_type_t type,
+                                     int code);</code></pre>
+        <ul>
+          <li><code>pl_client_on_invite_t</code>：收到对端连接请求时触发，业务在这里直接读取 caller 信息并决定 accept 或 reject。</li>
+          <li><code>pl_session_on_remote_accept_t</code>：主动方收到对端 accept answer 时触发，业务可读取 callee 信息。</li>
+          <li><code>pl_session_on_remote_reject_t</code>：主动方收到对端 reject answer 时触发。</li>
+          <li><code>pl_session_on_invite_timeout_t</code>：主动方等待对端 accept/reject 超时时触发。</li>
+          <li><code>pl_session_on_remote_close_t</code>：对端主动关闭 session 时触发，表示正常会话结束。</li>
+          <li><code>pl_session_on_signaling_disconnect_t</code>：TCP control signaling 异常断开时触发，表示连接异常中断。</li>
+          <li><code>pl_transfer_event_callback_t</code>：媒体 READY、媒体握手超时、socket 错误、丢包和丢帧等传输流程事件；业务收到 <code>PL_TRANSFER_EVENT_READY</code> 后才能开始发送音视频。</li>
+          <li><code>pl_frame_callback_t</code>：收到完整媒体帧时触发，<code>data</code> 只在回调期间有效，跨线程使用必须复制。</li>
+          <li><code>pl_event_callback_t</code>：上报状态变化、握手超时、协议错误、对端关闭、丢包和 socket 错误。</li>
+          <li>回调中不要长时间阻塞；解码、播放、业务 IO 建议放到业务线程处理。</li>
+        </ul>
+      </section>
+
+      <section id="quick-start">
+        <h2>3. 快速接入</h2>
+        <p>快速接入分为连接流程和传输流程。连接流程负责建立一次 session，传输流程只在 session READY 后进行。</p>
+
+        <h3 id="quick-connect-flow">3.1 连接流程</h3>
+        <ol>
+          <li>双方都调用 <code>pl_client_init</code> 配置本端稳定 TCP control port。</li>
+          <li>双方都调用 <code>pl_client_start</code>，保持实时接收连接请求。</li>
+          <li>主动方调用 <code>pl_session_create</code> 连接对端 control port，并发送包含 <code>session_id</code>、<code>uid</code>、transport 和 codec 的 JSON OFFER。</li>
+          <li>被叫方在 <code>on_invite</code> 回调中直接读取 caller 信息，并调用 <code>pl_session_accept</code> 或 <code>pl_session_reject</code>。</li>
+          <li>主动方收到 answer 后进入 <code>on_remote_accept</code> 或 <code>on_remote_reject</code>。</li>
+          <li>双方通过 <code>on_transfer_event</code> 等待 <code>PL_TRANSFER_EVENT_READY</code>。</li>
+        </ol>
+        <div class="flow">Caller 业务/SDK                         Callee SDK/业务
+-------------                         -------------
+pl_client_init/start                 pl_client_init/start
+本端 control port 就绪                本端 control port 就绪
+
+pl_session_create(client, config, timeout_ms)
+  config.session_id
+  config.uid
+  config.remote_ip / remote_control_port
+  config.local_transport
+    | -------- TCP JSON OFFER -------&gt; |
+    |                                   | on_invite(session, caller_info)
+    |                                   |   caller_info.session_id
+    |                                   |   caller_info.uid
+    |                                   |   caller_info.transport
+    |                                   |   caller_info.video/audio codec
+    |                                   |
+    |                                   | 业务判断是否允许本次 session
+    |                                   |
+    |                                   | pl_session_accept(session, config)
+    | &lt;------- TCP JSON ANSWER -------- |
+on_remote_accept(session, callee_info)   |
+  callee_info.uid                        |
+  callee_info.transport                  |
+
+    | &lt;------- UDP HELLO / ACK -------&gt; |
+PL_TRANSFER_EVENT_READY             PL_TRANSFER_EVENT_READY
+state = READY                         state = READY
+
+READY 后：
+pl_session_send_video/audio
+    | -------- RTP/UDP media --------&gt; | on_frame(...)
+
+拒绝路径：
+    | &lt;------- JSON ANSWER rejected --- |
+on_remote_reject(session, reason, callee_info)
+
+超时路径：
+on_invite_timeout(session)
+
+传输异常路径：
+on_transfer_event(MEDIA_TIMEOUT / SOCKET_ERROR / FRAME_DROPPED)
+
+正常关闭路径：
+pl_session_close(session)
+    | -------- TCP JSON close -------&gt; |
+                                        on_remote_close(session, reason, peer_info)
+
+异常断开路径：
+TCP control unexpectedly closed
+                                        on_signaling_disconnect(session, result, code)</div>
+
+        <h3 id="quick-transfer-flow">3.2 传输流程</h3>
+        <ol>
+          <li>业务采集并编码音视频，视频当前使用 H264。</li>
+          <li>业务拆分出完整 H264 access unit；多 slice 帧必须作为同一帧发送。</li>
+          <li>发送端调用 <code>pl_session_send_video</code> 或 <code>pl_session_send_audio</code>。</li>
+          <li>接收端在 <code>on_frame</code> 中复制数据，再交给业务解码和播放线程。</li>
+          <li>业务可定期调用 <code>pl_session_get_stats</code> 读取统计信息。</li>
+        </ol>
+
+        <h3 id="quick-template">3.3 最小调用模板</h3>
+        <pre><code class="language-c">/* 初始化本端 client */
+pl_client_config_t client_config = {0};
+client_config.listen_ip = "0.0.0.0";
+client_config.listen_port = local_control_port;
+client_config.on_invite = app_on_invite;
+client_config.on_event = app_on_pl_event;
+client_config.user_data = app;
+pl_client_init(&amp;client_config, &amp;client);
+pl_client_start(client);
+
+/* 主动连接对端 */
+pl_session_config_t config = {0};
+config.remote_ip = peer_ip;
+config.remote_control_port = peer_control_port;
+config.session_id = "task-001";
+config.uid = "local-uid";
+config.local_transport.protocol = PL_TRANSPORT_PROTOCOL_UDP;
+config.local_transport.ip = "0.0.0.0";
+config.local_transport.port = 0;
+config.video_codec = PL_VIDEO_CODEC_H264;
+config.audio_codec = PL_AUDIO_CODEC_NONE;
+config.on_frame = app_on_frame;
+config.on_remote_accept = app_on_remote_accept;
+config.on_remote_reject = app_on_remote_reject;
+config.on_invite_timeout = app_on_invite_timeout;
+config.on_remote_close = app_on_remote_close;
+config.on_signaling_disconnect = app_on_signaling_disconnect;
+config.on_transfer_event = app_on_transfer_event;
+config.on_event = app_on_pl_event;
+config.user_data = app;
+config.handshake_timeout_ms = 3000;
+config.send_mode = PL_SEND_MODE_ASYNC; /* optional: packetize in caller, sendto in SDK send thread */
+pl_session_create(client, &amp;config, 3000, &amp;session);
+
+/* app_on_transfer_event 收到 PL_TRANSFER_EVENT_READY 后发送 */
+pl_video_frame_t video = {
+    .data = h264_access_unit,
+    .size = h264_size,
+    .pts_us = 0,
+    .flags = flags,
+};
+pl_session_send_video(session, &amp;video);
+
+/* 结束 */
+pl_session_close(session);
+pl_session_release(session);
+pl_client_stop(client);
+pl_client_deinit(client);</code></pre>
+
+        <h3 id="quick-checklist">3.4 接入检查清单</h3>
+        <ul>
+          <li>本端 TCP control port 是否稳定且没有端口冲突。</li>
+          <li>对端 IP 和 control port 是否由业务可靠获取。</li>
+          <li>两端是否都初始化并启动 client。</li>
+          <li><code>on_invite</code> 是否有明确 accept/reject 策略。</li>
+          <li>session 是否等待 READY 后再发送。</li>
+          <li>H264 输入是否为完整 access unit，多 slice 帧是否没有被拆散。</li>
+          <li><code>on_frame</code> 中是否复制数据后异步处理。</li>
+          <li>退出时是否先停止业务发送，再 close/release session。</li>
+          <li>是否通过 <code>pl_session_get_stats</code> 和 <code>on_event</code> 接入业务日志。</li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

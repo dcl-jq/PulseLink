@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PulseLink Simple API Guide</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #1f2933;
+      background: #f6f8fa;
+      line-height: 1.58;
+    }
+    .page {
+      display: grid;
+      grid-template-columns: 340px minmax(0, 1fr);
+      max-width: 1340px;
+      margin: 0 auto;
+      background: #ffffff;
+      min-height: 100vh;
+    }
+    .sidebar {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 28px 18px;
+      border-right: 1px solid #d8dee4;
+      background: #f8fafc;
+      overflow: auto;
+      box-sizing: border-box;
+    }
+    .sidebar-title {
+      margin: 0 0 14px;
+      color: #111827;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .sidebar a {
+      display: block;
+      padding: 6px 0;
+      color: #334155;
+      text-decoration: none;
+      font-size: 14px;
+    }
+    .sidebar a:hover {
+      color: #0f766e;
+    }
+    .sidebar details {
+      margin: 0 0 4px;
+    }
+    .sidebar summary {
+      display: block;
+      padding: 6px 0;
+      color: #334155;
+      cursor: pointer;
+      font-size: 14px;
+      list-style: none;
+    }
+    .sidebar summary::-webkit-details-marker {
+      display: none;
+    }
+    .sidebar summary:hover {
+      color: #0f766e;
+    }
+    .sidebar a.sub {
+      padding-left: 14px;
+      color: #52606d;
+      font-size: 13px;
+    }
+    main {
+      max-width: 980px;
+      padding: 32px 20px 56px;
+      min-width: 0;
+    }
+    h1, h2, h3 {
+      color: #111827;
+      line-height: 1.25;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 32px;
+    }
+    h2 {
+      margin-top: 34px;
+      padding-top: 18px;
+      border-top: 1px solid #d8dee4;
+      font-size: 22px;
+    }
+    h3 {
+      margin-top: 24px;
+      font-size: 18px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.94em;
+    }
+    pre {
+      overflow: auto;
+      padding: 14px 16px;
+      border: 1px solid #d8dee4;
+      border-radius: 6px;
+      background: #f6f8fa;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 14px 0;
+    }
+    th, td {
+      border: 1px solid #d8dee4;
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #eef2f6;
+    }
+    figure {
+      margin: 16px 0;
+    }
+    img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border: 1px solid #d8dee4;
+      border-radius: 6px;
+    }
+    figcaption {
+      margin-top: 8px;
+      color: #52606d;
+      font-size: 14px;
+    }
+    @media (max-width: 900px) {
+      .page {
+        display: block;
+      }
+      .sidebar {
+        position: static;
+        height: auto;
+        padding: 12px 16px;
+        border-right: 0;
+        border-bottom: 1px solid #d8dee4;
+        white-space: nowrap;
+      }
+      .sidebar a {
+        display: inline-block;
+        margin-right: 14px;
+      }
+      .sidebar details {
+        display: inline-block;
+        margin-right: 14px;
+      }
+      .sidebar summary {
+        display: inline-block;
+      }
+      .sidebar a.sub {
+        padding-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+<nav class="sidebar" aria-label="文档导航">
+  <div class="sidebar-title">Simple API</div>
+  <details open>
+    <summary>一、产物与编译</summary>
+    <a class="sub" href="#package-desc">1.1 产物说明</a>
+    <a class="sub" href="#build">1.2 编译接入</a>
+  </details>
+  <details open>
+    <summary>二、API 说明</summary>
+    <a class="sub" href="#api-server-start">2.1 pl_simple_server_start</a>
+    <a class="sub" href="#api-server-send-h264">2.2 pl_simple_server_send_h264</a>
+    <a class="sub" href="#api-server-send-pcm">2.3 pl_simple_server_send_pcm_s16le</a>
+    <a class="sub" href="#api-server-disconnect">2.4 pl_simple_server_disconnect</a>
+    <a class="sub" href="#api-server-stop">2.5 pl_simple_server_stop</a>
+    <a class="sub" href="#api-client-connect">2.6 pl_simple_client_connect</a>
+    <a class="sub" href="#api-client-send-h264">2.7 pl_simple_client_send_h264</a>
+    <a class="sub" href="#api-client-send-pcm">2.8 pl_simple_client_send_pcm_s16le</a>
+    <a class="sub" href="#api-client-disconnect">2.9 pl_simple_client_disconnect</a>
+    <a class="sub" href="#api-callbacks">2.10 回调接口</a>
+    <a class="sub" href="#api-media">2.11 媒体数据约定</a>
+  </details>
+  <details open>
+    <summary>三、Server 接入</summary>
+    <a class="sub" href="#server-start">3.1 启动 server</a>
+    <a class="sub" href="#server-callbacks">3.2 处理回调</a>
+    <a class="sub" href="#server-send">3.3 发送媒体帧</a>
+    <a class="sub" href="#server-disconnect">3.4 断开当前连接</a>
+    <a class="sub" href="#server-stop">3.5 关闭 server</a>
+  </details>
+  <details open>
+    <summary>四、Client 接入</summary>
+    <a class="sub" href="#client-connect">4.1 连接 server</a>
+    <a class="sub" href="#client-callbacks">4.2 处理回调</a>
+    <a class="sub" href="#client-send">4.3 发送媒体帧</a>
+    <a class="sub" href="#client-disconnect">4.4 断开 client</a>
+  </details>
+  <details open>
+    <summary>五、Demo 示例</summary>
+    <a class="sub" href="#demo-unittest">5.1 unittest</a>
+    <a class="sub" href="#demo-two-end">5.2 双端测试（Mac上模拟验证）</a>
+    <a class="sub" href="#demo-a1-t1">5.3 A1/T1 测试（缺少环境，暂未验证）</a>
+  </details>
+</nav>
+<main>
+  <h1>PulseLink Simple API Guide</h1>
+  <p>Simple API 面向标准 H264 视频和 PCM 音频双向传输场景，隐藏底层传输配置，只保留 server 启动、client 连接、媒体帧收发和连接状态回调。接入方只需要包含 <code>pulselink_simple.h</code>，链接对应平台的动态库，然后按 server/client 两端启动即可。</p>
+  <p>业务侧需要准备 H264 完整帧和 PCM S16LE 音频数据。PCM 固定为 48000 Hz、单声道、16-bit little-endian。</p>
+  <table>
+    <thead>
+      <tr><th>项目</th><th>Simple SDK 固定值</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>视频</td><td>H264 完整帧</td></tr>
+      <tr><td>音频</td><td>PCM S16LE，48000 Hz，单声道</td></tr>
+      <tr><td>传输</td><td>UDP</td></tr>
+      <tr><td>连接</td><td>server 自动 accept；新连接进入时关闭旧连接</td></tr>
+      <tr><td>推荐角色</td><td>Android 设备侧启动 server；SigmaStar 侧作为 client 主动连接 Android AP IP。</td></tr>
+    </tbody>
+  </table>
+  <p>本文路径以 <code>1.0.1</code> 版本为例；实际接入时请以发布包中的版本号为准。</p>
+
+  <h2 id="part-package">一、产物与编译</h2>
+  <h3 id="package-desc">1.1 产物说明</h3>
+  <p>解压 Simple SDK 包后，按目标平台选择目录，使用其中的头文件、动态库、示例源码和验证工具。</p>
+  <table>
+    <thead>
+      <tr><th>目标</th><th>目录</th><th>主要内容</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>本地 mac 测试</td><td><code>export/1.0.1_simple/mac-arm64/</code></td><td>macOS arm64 头文件、动态库、示例源码和本地验证工具。</td></tr>
+      <tr><td>SigmaStar</td><td><code>export/1.0.1_simple/sigmastar/</code></td><td>SigmaStar 头文件、动态库、示例源码和设备验证工具。</td></tr>
+      <tr><td>Android arm</td><td><code>export/1.0.1_simple/android/arm/</code></td><td>32-bit Android 头文件、动态库、示例源码和设备验证工具。</td></tr>
+      <tr><td>Android aarch64</td><td><code>export/1.0.1_simple/android/aarch64/</code></td><td>64-bit Android 头文件、动态库、示例源码和设备验证工具。</td></tr>
+    </tbody>
+  </table>
+  <p>每个平台目录结构一致：</p>
+  <pre><code>&lt;platform&gt;/
+├── include/
+│   └── pulselink/
+│       └── pulselink_simple.h
+├── lib/
+│   ├── libpulselink.so 或 libpulselink.dylib
+│   ├── pulselink_simple_&lt;platform&gt;_unittest
+│   ├── pulselink_simple_server_demo
+│   └── pulselink_simple_client_demo
+└── examples/
+    ├── pulselink_simple_unittest/
+    └── pulselink_simple_demo/</code></pre>
+
+  <h3 id="build">1.2 编译接入</h3>
+  <p>业务工程编译时包含对应平台的 <code>include</code> 目录，并链接对应平台的动态库目录。</p>
+  <pre><code>-I&lt;platform-package&gt;/include
+-L&lt;platform-package&gt;/lib -lpulselink</code></pre>
+  <p>运行时确保动态库在程序可加载路径内，例如放在可执行文件同目录、系统库目录，或通过平台对应的库搜索路径配置。</p>
+
+  <h2 id="api">二、API 说明</h2>
+  <p>所有接口返回 <code>pl_result_t</code>。<code>PL_OK</code> 表示调用成功，其他值表示失败；发送接口在连接未建立或连接已断开时通常返回 <code>PL_ERROR_NOT_READY</code> 或 <code>PL_ERROR_CLOSED</code>，业务侧应停止本次发送并等待重新连接。</p>
+  <p>Simple API 支持双向发送。server 和 client 都可以发送 H264/PCM 数据，只是根据当前持有的句柄选择对应接口：持有 <code>pl_simple_server_t</code> 时调用 <code>pl_simple_server_send_*</code>，持有 <code>pl_simple_client_t</code> 时调用 <code>pl_simple_client_send_*</code>。</p>
+  <p>Simple API 内部启用异步发送模式：发送接口会在调用线程内完成 RTP 打包并入队，实际 <code>sendto</code> 由 SDK 内部 send 线程执行。发送接口不负责媒体节奏控制，业务侧仍需要按自己的媒体时钟定时调用发送接口，例如 30 fps 视频约每 33 ms 发送一帧，20 ms PCM 音频约每 20 ms 发送一次。发送队列满时，发送接口会返回失败，业务侧应按实时传输策略跳过本帧或等待下一帧。</p>
+  <p>连接断开统一通过 <code>on_disconnected(user_data, reason)</code> 通知。<code>reason</code> 使用 <code>pl_simple_disconnect_reason_t</code>，业务侧可以区分对端主动关闭、control signaling 异常断开、媒体握手/传输超时和 socket 错误。</p>
+
+  <h3 id="api-server-start">2.1 pl_simple_server_start</h3>
+  <pre><code>pl_result_t pl_simple_server_start(uint16_t listen_port,
+                                  const pl_simple_callbacks_t *callbacks,
+                                  pl_simple_server_t **out_server);</code></pre>
+  <ol>
+    <li>功能：启动 server，监听指定端口，并自动 accept client 连接。</li>
+    <li>参数：<code>listen_port</code> 不能为 0；<code>out_server</code> 用于返回 server 句柄。</li>
+    <li>连接策略：server 保持一个当前连接；新 client 连接进入时，SDK 会关闭旧连接并接受新连接。</li>
+    <li>返回：成功返回 <code>PL_OK</code>；端口被占用或参数错误时返回失败。</li>
+  </ol>
+
+  <h3 id="api-server-send-h264">2.2 pl_simple_server_send_h264</h3>
+  <pre><code>pl_result_t pl_simple_server_send_h264(pl_simple_server_t *server,
+                                      const uint8_t *data,
+                                      size_t size,
+                                      uint64_t pts_us,
+                                      int keyframe);</code></pre>
+  <ol>
+    <li>功能：server 向当前已连接的 client 发送一帧 H264。</li>
+    <li>调用条件：发送前检查业务维护的连接状态已经可发送；<code>on_connected</code> 是 SDK 通知业务进入可收发状态的回调。</li>
+    <li>帧要求：<code>data</code> 应是一帧完整 H264 数据；<code>keyframe=1</code> 表示关键帧，<code>keyframe=0</code> 表示非关键帧。</li>
+    <li>注意：SDK 不解码 H264，不知道分辨率、帧率或码率，也不会自动补充 SPS/PPS。</li>
+  </ol>
+
+  <h3 id="api-server-send-pcm">2.3 pl_simple_server_send_pcm_s16le</h3>
+  <pre><code>pl_result_t pl_simple_server_send_pcm_s16le(pl_simple_server_t *server,
+                                           const uint8_t *data,
+                                           size_t size,
+                                           uint64_t pts_us);</code></pre>
+  <ol>
+    <li>功能：server 向当前已连接的 client 发送 PCM S16LE 音频数据。</li>
+    <li>调用条件：发送前检查业务维护的连接状态已经可发送；<code>on_connected</code> 是 SDK 通知业务进入可收发状态的回调。</li>
+    <li>格式要求：PCM 固定为 48 kHz、单声道、16-bit little-endian。</li>
+    <li>节奏控制：发送接口不会自动按 20 ms 定时，业务侧需要自己按媒体时间定时调用。</li>
+  </ol>
+
+  <h3 id="api-server-disconnect">2.4 pl_simple_server_disconnect</h3>
+  <pre><code>pl_result_t pl_simple_server_disconnect(pl_simple_server_t *server);</code></pre>
+  <ol>
+    <li>功能：server 主动断开当前 client 连接。</li>
+    <li>监听状态：调用后 server 继续保持监听，后续 client 仍可重新连接。</li>
+    <li>连接影响：调用成功后旧连接不可继续发送；client 侧会收到 <code>on_disconnected</code>。</li>
+    <li>返回：如果当前没有已连接 client，返回 <code>PL_ERROR_NOT_READY</code>。</li>
+  </ol>
+
+  <h3 id="api-server-stop">2.5 pl_simple_server_stop</h3>
+  <pre><code>pl_result_t pl_simple_server_stop(pl_simple_server_t *server);</code></pre>
+  <ol>
+    <li>功能：关闭当前连接并停止 server 监听。</li>
+    <li>资源释放：调用成功后 <code>server</code> 句柄失效。</li>
+    <li>注意：句柄失效后不能继续发送，也不能重复关闭。</li>
+  </ol>
+
+  <h3 id="api-client-connect">2.6 pl_simple_client_connect</h3>
+  <pre><code>pl_result_t pl_simple_client_connect(const char *server_ip,
+                                    uint16_t server_port,
+                                    const pl_simple_callbacks_t *callbacks,
+                                    pl_simple_client_t **out_client);</code></pre>
+  <ol>
+    <li>功能：client 主动连接指定 server IP 和端口。</li>
+    <li>参数：<code>server_ip</code> 不能为空，<code>server_port</code> 不能为 0。</li>
+    <li>返回：调用成功后通过 <code>out_client</code> 返回 client 句柄。</li>
+    <li>连接状态：连接进入可收发状态后，SDK 通过 <code>on_connected</code> 通知业务。</li>
+  </ol>
+
+  <h3 id="api-client-send-h264">2.7 pl_simple_client_send_h264</h3>
+  <pre><code>pl_result_t pl_simple_client_send_h264(pl_simple_client_t *client,
+                                      const uint8_t *data,
+                                      size_t size,
+                                      uint64_t pts_us,
+                                      int keyframe);</code></pre>
+  <ol>
+    <li>功能：client 向 server 发送一帧 H264。</li>
+    <li>调用条件：发送前检查业务维护的连接状态已经可发送；断线后应停止发送并重新连接。</li>
+    <li>帧要求：<code>data</code> 应是一帧完整 H264 数据；<code>keyframe=1</code> 表示关键帧，<code>keyframe=0</code> 表示非关键帧。</li>
+    <li>注意：SDK 不解码 H264，不知道分辨率、帧率或码率，也不会自动补充 SPS/PPS。</li>
+  </ol>
+
+  <h3 id="api-client-send-pcm">2.8 pl_simple_client_send_pcm_s16le</h3>
+  <pre><code>pl_result_t pl_simple_client_send_pcm_s16le(pl_simple_client_t *client,
+                                           const uint8_t *data,
+                                           size_t size,
+                                           uint64_t pts_us);</code></pre>
+  <ol>
+    <li>功能：client 向 server 发送 PCM S16LE 音频数据。</li>
+    <li>调用条件：发送前检查业务维护的连接状态已经可发送；断线后应停止发送并重新连接。</li>
+    <li>格式要求：PCM 固定为 48 kHz、单声道、16-bit little-endian。</li>
+    <li>节奏控制：发送接口不会自动按 20 ms 定时，业务侧需要自己按媒体时间定时调用。</li>
+  </ol>
+
+  <h3 id="api-client-disconnect">2.9 pl_simple_client_disconnect</h3>
+  <pre><code>pl_result_t pl_simple_client_disconnect(pl_simple_client_t *client);</code></pre>
+  <ol>
+    <li>功能：断开 client 当前连接。</li>
+    <li>资源释放：调用成功后 <code>client</code> 句柄失效。</li>
+    <li>注意：句柄失效后不能继续发送，也不能重复断开。</li>
+  </ol>
+
+  <h3 id="api-callbacks">2.10 回调接口</h3>
+  <p><code>on_connected</code>、<code>on_frame</code>、<code>on_disconnected</code> 由 SDK 内部线程触发，回调中不要执行耗时阻塞操作；如果要异步处理收到的数据，需要在回调内复制 <code>frame-&gt;data</code>，不要在回调返回后继续引用该指针。client 侧收到 <code>on_disconnected</code> 后，如需释放旧 client 或重连，建议通知业务线程调用 <code>pl_simple_client_disconnect</code> 和 <code>pl_simple_client_connect</code>，不要直接在回调中执行。</p>
+  <table>
+    <thead>
+      <tr><th>回调</th><th>触发时机</th><th>业务侧建议</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>on_connected(user_data)</code></td><td>连接建立并进入可收发状态。</td><td>标记链路已连接，启动或唤醒发送线程。</td></tr>
+      <tr><td><code>on_frame(user_data, frame)</code></td><td>收到对端发送的 H264 或 PCM 数据。</td><td>根据 <code>frame-&gt;type</code> 区分数据类型；如需异步处理，先复制 <code>frame-&gt;data</code>。H264 回调为完整帧；PCM 回调为音频分片。</td></tr>
+      <tr><td><code>on_disconnected(user_data, reason)</code></td><td>当前连接断开。</td><td>标记链路不可用，停止发送并清理本次连接状态；根据 <code>reason</code> 决定是否重连。</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead>
+      <tr><th>reason</th><th>含义</th><th>业务侧建议</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>PL_SIMPLE_DISCONNECT_REMOTE_CLOSE</code></td><td>对端主动正常关闭连接。</td><td>停止发送并按业务需要重新连接。</td></tr>
+      <tr><td><code>PL_SIMPLE_DISCONNECT_SIGNALING</code></td><td>control signaling 连接异常断开。</td><td>按异常断线处理，清理状态并重连。</td></tr>
+      <tr><td><code>PL_SIMPLE_DISCONNECT_MEDIA_TIMEOUT</code></td><td>媒体握手或媒体传输超时。</td><td>检查网络连通性、防火墙/NAT、端口和对端进程状态。</td></tr>
+      <tr><td><code>PL_SIMPLE_DISCONNECT_SOCKET_ERROR</code></td><td>底层 socket 读写错误。</td><td>记录错误上下文，清理状态后重连。</td></tr>
+      <tr><td><code>PL_SIMPLE_DISCONNECT_PEER_CLOSED</code></td><td>底层传输层确认对端已关闭。</td><td>通常与正常关闭相关，按断开处理。</td></tr>
+      <tr><td><code>PL_SIMPLE_DISCONNECT_REPLACED</code></td><td>server 收到新 client 连接，旧连接被替换。</td><td>清理旧连接状态，等待新的 <code>on_connected</code> 初始化新连接。</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="api-media">2.11 媒体数据约定</h3>
+  <p>H264 数据按完整帧传入，SDK 不改写 H264 数据，也不会自动补充 SPS/PPS。关键帧传入 <code>keyframe=1</code>，非关键帧传入 <code>keyframe=0</code>。如果解码端需要 SPS/PPS，业务侧应在关键帧中按自身 H264 封装格式携带。SDK 不解码 H264，因此不提供分辨率、帧率等视频内容信息。</p>
+  <p>PCM 可以按 10 ms 或 20 ms 分片传入，48 kHz 单声道 S16LE 对应 10 ms 为 960 bytes，20 ms 为 1920 bytes。Simple API 内部会把超过 960 bytes 的 PCM 数据拆成 960-byte RTP payload，因此发送 20 ms PCM 时，对端通常会收到两个 10 ms PCM 回调。业务侧播放裸 PCM 时，需要按固定格式 <code>48 kHz / mono / S16LE</code> 交给音频播放接口；裸 PCM 本身不携带采样率、声道数或总时长。</p>
+  <p><code>pts_us</code> 单位为微秒，建议使用同一时钟源生成，并随媒体时间单调递增；server 和 client 各自发送的数据可以从 0 开始递增。发送接口不会根据 <code>pts_us</code> 自动等待或补偿节奏，<code>pts_us</code> 只作为接收端排序、同步和业务处理的时间戳信息。</p>
+
+  <h2 id="server">三、Server 接入</h2>
+  <p>Android 设备侧通常作为 server。启动后 SDK 自动监听连接请求。</p>
+  <h3 id="server-start">3.1 启动 server</h3>
+  <pre><code>#include "pulselink/pulselink_simple.h"
+
+pl_simple_server_t *server = NULL;
+pl_simple_callbacks_t callbacks = {
+    .on_connected = on_connected,
+    .on_frame = on_frame,
+    .on_disconnected = on_disconnected,
+    .user_data = NULL,
+};
+
+pl_result_t rc = pl_simple_server_start(9000, &amp;callbacks, &amp;server);
+if (rc != PL_OK) {
+    /* 启动失败，检查端口是否被占用或参数是否正确 */
+}</code></pre>
+
+  <h3 id="server-callbacks">3.2 处理回调</h3>
+  <p><code>on_connected</code> 表示已有 client 连接到 server。业务侧通常在这里标记链路已连接，通知发送线程可以开始发送 H264/PCM 数据，并初始化本次连接的统计状态或时间戳基准。</p>
+  <p><code>on_disconnected</code> 表示当前连接已断开。业务侧通常在这里标记链路不可用，停止继续发送媒体帧，并清理本次连接相关的业务缓存。server 侧会继续监听新连接；新连接进入时，Simple API 会关闭旧连接并接受新连接。<code>reason</code> 用于区分对端主动关闭、网络异常、媒体超时等原因。</p>
+  <pre><code>#include "pulselink/pulselink_simple.h"
+
+static void on_connected(void *user_data) {
+    (void)user_data;
+}
+
+static void on_frame(void *user_data, const pl_simple_frame_t *frame) {
+    (void)user_data;
+    if (frame-&gt;type == PL_SIMPLE_FRAME_H264) {
+        /* frame-&gt;data 是一帧 H264，frame-&gt;keyframe 表示是否关键帧 */
+    } else if (frame-&gt;type == PL_SIMPLE_FRAME_PCM_S16LE) {
+        /* frame-&gt;data 是 48000 Hz / mono / S16LE PCM 数据 */
+    }
+}
+
+static void on_disconnected(void *user_data, int reason) {
+    (void)user_data;
+    (void)reason;
+}</code></pre>
+
+  <h3 id="server-send">3.3 发送媒体帧</h3>
+  <p>server 侧发送前应检查业务维护的连接状态已经可发送。通常业务在 <code>on_connected</code> 中把状态标记为 connected，在 <code>on_disconnected</code> 中清除该状态。没有 client 连接、连接尚未 ready 或连接已断开时，发送接口会返回错误码，业务侧应停止当前发送并等待下一次连接。</p>
+  <pre><code>pl_simple_server_send_h264(server, h264, h264_size, pts_us, keyframe);
+pl_simple_server_send_pcm_s16le(server, pcm, pcm_size, pts_us);</code></pre>
+
+  <h3 id="server-disconnect">3.4 断开当前连接</h3>
+  <p>如果业务需要让 server 主动断开当前 client，但继续保持监听，可以调用 <code>pl_simple_server_disconnect</code>。后续新 client 仍可重新连接。</p>
+  <pre><code>pl_simple_server_disconnect(server);</code></pre>
+
+  <h3 id="server-stop">3.5 关闭 server</h3>
+  <p><code>pl_simple_server_stop</code> 会关闭当前连接并停止监听。调用成功后 <code>server</code> 句柄失效，不能继续发送或重复关闭。</p>
+  <pre><code>pl_simple_server_stop(server);</code></pre>
+
+  <h2 id="client">四、Client 接入</h2>
+  <p>SigmaStar 连接 Android AP 后，使用 Android 侧 IP 和端口发起连接。</p>
+  <h3 id="client-connect">4.1 连接 server</h3>
+  <pre><code>pl_simple_client_t *client = NULL;
+pl_simple_callbacks_t callbacks = {
+    .on_connected = on_connected,
+    .on_frame = on_frame,
+    .on_disconnected = on_disconnected,
+    .user_data = NULL,
+};
+
+pl_result_t rc = pl_simple_client_connect("192.168.4.1", 9000, &amp;callbacks, &amp;client);
+if (rc != PL_OK) {
+    /* 连接失败，检查 server IP、端口和网络连通性 */
+}</code></pre>
+
+  <h3 id="client-callbacks">4.2 处理回调</h3>
+  <p><code>on_connected</code> 表示 client 已连接到 server。业务侧通常在这里标记链路已连接，开始推送 H264/PCM 数据，或通知上层业务进入已连接状态。</p>
+  <p><code>on_disconnected</code> 表示 client 与 server 的连接已断开。业务侧通常在这里停止发送、清理连接状态，并由业务线程决定是否重连。不要在回调中执行长时间阻塞操作；如果需要重连，建议只在回调中通知业务线程。<code>reason</code> 可以帮助区分是对端主动关闭还是网络/媒体链路异常。</p>
+  <pre><code>static void on_connected(void *user_data) {
+    (void)user_data;
+}
+
+static void on_frame(void *user_data, const pl_simple_frame_t *frame) {
+    (void)user_data;
+    if (frame-&gt;type == PL_SIMPLE_FRAME_H264) {
+        /* 收到 H264 完整帧 */
+    } else if (frame-&gt;type == PL_SIMPLE_FRAME_PCM_S16LE) {
+        /* 收到 PCM S16LE 数据 */
+    }
+}
+
+static void on_disconnected(void *user_data, int reason) {
+    (void)user_data;
+    (void)reason;
+}</code></pre>
+
+  <h3 id="client-send">4.3 发送媒体帧</h3>
+  <p>client 侧发送前应检查业务维护的连接状态已经可发送。通常业务在 <code>on_connected</code> 中把状态标记为 connected，在 <code>on_disconnected</code> 中清除该状态。断线后如需重连，业务侧应在业务线程调用 <code>pl_simple_client_disconnect</code> 释放当前 <code>client</code> 句柄，再重新调用 <code>pl_simple_client_connect</code>。</p>
+  <pre><code>pl_simple_client_send_h264(client, h264, h264_size, pts_us, keyframe);
+pl_simple_client_send_pcm_s16le(client, pcm, pcm_size, pts_us);</code></pre>
+
+  <h3 id="client-disconnect">4.4 断开 client</h3>
+  <p><code>pl_simple_client_disconnect</code> 会断开当前连接。调用成功后 <code>client</code> 句柄失效，不能继续发送或重复断开。</p>
+  <pre><code>pl_simple_client_disconnect(client);</code></pre>
+
+  <h2 id="demo-verify">五、Demo 示例</h2>
+  <h3 id="demo-unittest">5.1 unittest</h3>
+  <p>拿到 Simple SDK 包后，可以先运行对应平台 <code>lib/</code> 目录下的 unittest。mac-arm64 可在本机直接运行：</p>
+  <pre><code>cd export/1.0.1_simple/mac-arm64/lib
+./pulselink_simple_mac_arm64_unittest</code></pre>
+  <p>SigmaStar 或 Android 平台把对应平台目录中的 <code>lib/</code> 内容放到目标设备后运行：</p>
+  <pre><code>./pulselink_simple_&lt;platform&gt;_unittest</code></pre>
+  <p>也可以从示例源码重新编译：</p>
+  <pre><code>cd export/1.0.1_simple/&lt;platform&gt;/examples/pulselink_simple_unittest
+make SDK_ROOT=../..
+make run SDK_ROOT=../..</code></pre>
+
+  <h3 id="demo-two-end">5.2 双端测试（Mac上模拟验证）</h3>
+  <p>下面以 mac-arm64 为例，在同一台 mac 上开两个终端验证 server/client demo。其他平台也可以使用对应平台 <code>lib/</code> 目录下的 <code>pulselink_simple_server_demo</code> 和 <code>pulselink_simple_client_demo</code> 直接测试。</p>
+  <pre><code># terminal 1
+cd export/1.0.1_simple/mac-arm64/lib
+./pulselink_simple_server_demo 9000
+
+# terminal 2
+cd export/1.0.1_simple/mac-arm64/lib
+./pulselink_simple_client_demo 127.0.0.1 9000</code></pre>
+  <figure>
+    <img src="assets/pulselink_simple_mac_demo.png" alt="mac-arm64 server and client demo running in two terminals">
+    <figcaption>mac-arm64 本地双终端验证：server 和 client 建立连接后持续双向收发 H264 与 PCM S16LE 测试帧。</figcaption>
+  </figure>
+  <p>两台设备联调时，Android AP 侧通常运行 server，SigmaStar 连接 Android AP 后运行 client。</p>
+
+  <h3 id="demo-a1-t1">5.3 A1/T1 测试（缺少环境，暂未验证）</h3>
+  <p>当前缺少 A1/T1 实机环境，以下流程暂未完成实机验证。</p>
+  <p>A1 是 RK3588 Android 设备，建议运行 server，使用 <code>export/1.0.1_simple/android/aarch64/</code> 产物。T1 是 SSC308QE 设备，建议运行 client，使用 <code>export/1.0.1_simple/sigmastar/</code> 产物。</p>
+  <p>先将对应平台 <code>lib/</code> 目录下的动态库和 demo 程序放到目标设备同一目录，并确保程序有执行权限。</p>
+  <pre><code># A1 / RK3588 Android
+./pulselink_simple_server_demo 9000
+
+# T1 / SSC308QE SigmaStar
+./pulselink_simple_client_demo &lt;A1_IP&gt; 9000</code></pre>
+  <p><code>&lt;A1_IP&gt;</code> 使用 T1 能访问到的 A1 IP。若 A1 作为 AP，通常填写 A1 AP 网段下的网关 IP；实际以设备网络配置为准。</p>
+</main>
+</div>
+</body>
+</html>
